@@ -1,0 +1,12 @@
+[submodule "subprojects/compiler"]
+	path = subprojects/compiler
+	url = /home/lucy/Projects/git/llm-esolang/.git/quenlark-remotes/compiler.git
+[submodule "subprojects/editor"]
+	path = subprojects/editor
+	url = /home/lucy/Projects/git/llm-esolang/.git/quenlark-remotes/editor.git
+[submodule "subprojects/compressor"]
+	path = subprojects/compressor
+	url = /home/lucy/Projects/git/llm-esolang/.git/quenlark-remotes/compressor.git
+[submodule "subprojects/build"]
+	path = subprojects/build
+	url = /home/lucy/Projects/git/llm-esolang/.git/quenlark-remotes/build.git
