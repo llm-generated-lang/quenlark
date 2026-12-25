@@ -1,12 +1,12 @@
 [submodule "subprojects/compiler"]
 	path = subprojects/compiler
-	url = /home/lucy/Projects/git/llm-esolang/.git/quenlark-remotes/compiler.git
+	url = https://github.com/llm-generated-lang/qnlk-compile.git
 [submodule "subprojects/editor"]
 	path = subprojects/editor
-	url = /home/lucy/Projects/git/llm-esolang/.git/quenlark-remotes/editor.git
+	url = https://github.com/llm-generated-lang/qnlk-editor.git
 [submodule "subprojects/compressor"]
 	path = subprojects/compressor
-	url = /home/lucy/Projects/git/llm-esolang/.git/quenlark-remotes/compressor.git
+	url = https://github.com/llm-generated-lang/qnlk-pack.git
 [submodule "subprojects/build"]
 	path = subprojects/build
-	url = /home/lucy/Projects/git/llm-esolang/.git/quenlark-remotes/build.git
+	url = https://github.com/llm-generated-lang/qnlk-build.git
