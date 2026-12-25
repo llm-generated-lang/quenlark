@@ -578,11 +578,11 @@ def test_display_width_handles_wide_and_combining_characters(prog):
 
 
 def test_regex_count_and_replace_all(prog):
-    assert prog.eval('unwrap_or(regex_count("agggtaaa|tttaccct agggtaaa", "agggtaaa|tttaccct"), -1)\n') == 2
+    assert prog.eval('unwrap_or(regex_count("agggtaaa tttaccct", "agggtaaa|tttaccct"), -1)\n') == 2
     assert prog.eval('unwrap_or(regex_count("aaaa", "aa"), -1)\n') == 2
     assert prog.eval('unwrap_or(regex_count("abc123def45", "[0-9]+"), -1)\n') == 2
     assert prog.eval('unwrap_or(regex_replace_all(">ONE x\\nACGT\\n>TWO y\\nTTTT\\n", ">.*\\n|\\n", ""), "?")\n') == "ACGTTTTT"
-    assert prog.eval('unwrap_or(regex_replace_all("a\tb", "a", "<A>"), "?") + unwrap_or(regex_replace_all("x y", " ", "-"), "?")\n') == "<A>\tb-x-y"
+    assert prog.eval('unwrap_or(regex_replace_all("a\tb", "a", "<A>"), "?") + unwrap_or(regex_replace_all("x y", " ", "-"), "?")\n') == "<A>\tbx-y"
     assert prog.eval('or_else(regex_count("x", "("), fn(reason) => choose(starts_with(reason, "invalid regular expression"), "error", "other"))\n') == "error"
     assert prog.eval('or_else(regex_replace_all("x", "[", "y"), fn(reason) => "bad")\n') == "bad"
     with pytest.raises(RuntimeErrorQL) as excinfo:
