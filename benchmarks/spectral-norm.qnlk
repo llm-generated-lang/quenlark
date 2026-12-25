@@ -1,0 +1,37 @@
+# spectral-norm: The Computer Language Benchmarks Game.
+# Official algorithm: A(i,j) = 1 / ((i+j)(i+j+1)/2 + i + 1), 10 iterations of
+# u -> A^T A u, then sqrt((v.u)/(u.u)). Default N is the official 5500.
+
+let arg_int = fn(args, index, fallback) => unwrap_or(parse_int(get(args, index, "")), fallback);
+
+let a = fn(i, j) =>
+  let sum = i + j;
+  1.0 / (float(sum * (sum + 1)) / 2.0 + float(i) + 1.0);
+
+let multiply = fn(n, v) =>
+  map(range(n), fn(i) =>
+    fold_range(0, n, 0.0, fn(acc, j) => acc + a(i, j) * get(v, j, 0.0)));
+
+let multiply_transpose = fn(n, v) =>
+  map(range(n), fn(i) =>
+    fold_range(0, n, 0.0, fn(acc, j) => acc + a(j, i) * get(v, j, 0.0)));
+
+let at_a = fn(n, v) => multiply(n, multiply_transpose(n, v));
+
+let dot = fn(u, v) =>
+  fold_range(0, len(u), 0.0, fn(acc, i) => acc + get(u, i, 0.0) * get(v, i, 0.0));
+
+let spectral_norm = fn(n) =>
+  let unit = map(range(n), fn(i) => 1.0);
+  let fin = fold_range(0, 10, {u: unit, v: unit}, fn(state, iteration) =>
+    let v = at_a(n, state.u);
+    let u = at_a(n, v);
+    {u: u, v: v});
+  sqrt(dot(fin.v, fin.u) / dot(fin.u, fin.u));
+
+let main = fn(args) =>
+  let n = arg_int(args, 0, 5500);
+  let _ = print(format_fixed(spectral_norm(n), 9));
+  null;
+
+main

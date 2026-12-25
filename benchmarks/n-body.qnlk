@@ -1,0 +1,85 @@
+# n-body: The Computer Language Benchmarks Game.
+# Symplectic Euler integration of the Sun, Jupiter, Saturn, Uranus, Neptune.
+# Default N is the official 50000000 steps; pass a smaller N for testing.
+
+let arg_int = fn(args, index, fallback) => unwrap_or(parse_int(get(args, index, "")), fallback);
+
+let when_result = fn(mask, yes_fn, no_fn) =>
+  bind(
+    or_else(
+      bind(choose(mask, ok("yes"), err("no")), fn(ignored) => ok({arm: "yes", value: yes_fn()})),
+      fn(ignored) => ok({arm: "no", value: no_fn()})),
+    fn(tagged) => tagged.value);
+
+let lazy_state = fn(fallback, mask, yes_fn, no_fn) =>
+  unwrap_or(when_result(mask, fn() => ok(yes_fn()), fn() => ok(no_fn())), fallback);
+
+let pi = 3.141592653589793;
+let solar_mass = 4.0 * pi * pi;
+let days_per_year = 365.24;
+let dt = 0.01;
+
+let make_bodies = fn() => [
+  {x: 0.0, y: 0.0, z: 0.0, vx: 0.0, vy: 0.0, vz: 0.0, m: solar_mass},
+  {x: 4.84143144246472090e+00, y: -1.16032004402742839e+00, z: -1.03622044471123109e-01,
+   vx: 1.66007664274403694e-03 * days_per_year, vy: 7.69901118419740425e-03 * days_per_year,
+   vz: -6.90460016972063023e-05 * days_per_year, m: 9.54791938424326609e-04 * solar_mass},
+  {x: 8.34336671824457987e+00, y: 4.12479856412430479e+00, z: -4.03523417114321381e-01,
+   vx: -2.76742510726862411e-03 * days_per_year, vy: 4.99852801234917238e-03 * days_per_year,
+   vz: 2.30417297573763929e-05 * days_per_year, m: 2.85885980666130812e-04 * solar_mass},
+  {x: 1.28943695621391310e+01, y: -1.51111514016986312e+01, z: -2.23307578892655734e-01,
+   vx: 2.96460137564761618e-03 * days_per_year, vy: 2.37847173959480950e-03 * days_per_year,
+   vz: -2.96589568540237556e-05 * days_per_year, m: 4.36624404335156298e-05 * solar_mass},
+  {x: 1.53796971148509165e+01, y: -2.59193146099879641e+01, z: 1.79258772950371181e-01,
+   vx: 2.68067772490389322e-03 * days_per_year, vy: 1.62824170038242295e-03 * days_per_year,
+   vz: -9.51592254519715870e-05 * days_per_year, m: 5.15138902046611451e-05 * solar_mass}
+];
+
+let offset_momentum = fn(bodies) =>
+  let momentum = fold(bodies, {px: 0.0, py: 0.0, pz: 0.0}, fn(acc, b) =>
+    {px: acc.px + b.m * b.vx, py: acc.py + b.m * b.vy, pz: acc.pz + b.m * b.vz});
+  let sun = get(bodies, 0, null);
+  let moved = put(put(put(sun, "vx", -momentum.px / solar_mass), "vy", -momentum.py / solar_mass), "vz", -momentum.pz / solar_mass);
+  concat([moved], drop(bodies, 1));
+
+let energy = fn(bodies) =>
+  let kinetic = fold(bodies, 0.0, fn(acc, b) =>
+    acc + 0.5 * b.m * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz));
+  let potential = foldi(bodies, 0.0, fn(acc, b, i) =>
+    fold_range(i + 1, len(bodies), acc, fn(inner, j) =>
+      let c = get(bodies, j, null);
+      let dx = b.x - c.x;
+      let dy = b.y - c.y;
+      let dz = b.z - c.z;
+      inner - b.m * c.m / sqrt(dx * dx + dy * dy + dz * dz)));
+  kinetic + potential;
+
+let acceleration_on = fn(bodies, b, i) =>
+  foldi(bodies, {ax: 0.0, ay: 0.0, az: 0.0}, fn(acc, c, j) =>
+    lazy_state(acc, i == j, fn() => acc, fn() =>
+      let dx = b.x - c.x;
+      let dy = b.y - c.y;
+      let dz = b.z - c.z;
+      let d2 = dx * dx + dy * dy + dz * dz;
+      let mag = dt / (d2 * sqrt(d2));
+      let mj = c.m * mag;
+      {ax: acc.ax - dx * mj, ay: acc.ay - dy * mj, az: acc.az - dz * mj}));
+
+let advance = fn(bodies) =>
+  foldi(bodies, [], fn(acc, b, i) =>
+    let pull = acceleration_on(bodies, b, i);
+    let vx = b.vx + pull.ax;
+    let vy = b.vy + pull.ay;
+    let vz = b.vz + pull.az;
+    push(acc, {x: b.x + dt * vx, y: b.y + dt * vy, z: b.z + dt * vz,
+               vx: vx, vy: vy, vz: vz, m: b.m}));
+
+let main = fn(args) =>
+  let steps = arg_int(args, 0, 50000000);
+  let initial = offset_momentum(make_bodies());
+  let _ = print(format_fixed(energy(initial), 9));
+  let final = fold_range(0, steps, initial, fn(bodies, step) => advance(bodies));
+  let _ = print(format_fixed(energy(final), 9));
+  null;
+
+main

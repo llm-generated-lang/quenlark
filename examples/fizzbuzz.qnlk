@@ -1,0 +1,11 @@
+# FizzBuzz without if, match, or a loop.
+# choose selects a value; map_range is the finite iteration.
+let label = fn(n) =>
+  choose(n % 15 == 0, "FizzBuzz",
+    choose(n % 3 == 0, "Fizz",
+      choose(n % 5 == 0, "Buzz", to_string(n))));
+
+let lines = map_range(1, 31, label);
+
+let main = fn(args) => print(join(lines, "\n"));
+main

@@ -1,0 +1,37 @@
+# mandelbrot: The Computer Language Benchmarks Game.
+# Writes a binary PBM (P4) bitmap of the Mandelbrot set, N x N, 50 iterations.
+# Bit 1 means inside the set; bits are packed MSB first and each row is padded
+# to a byte boundary. Default N is the official 16000; use 20 or 40 to test.
+
+let arg_int = fn(args, index, fallback) => unwrap_or(parse_int(get(args, index, "")), fallback);
+
+let iterate_point = fn(cr, ci) =>
+  let fin = fold_range(0, 50, {zr: 0.0, zi: 0.0, tr: 0.0, ti: 0.0, escaped: false}, fn(state, iteration) =>
+    let zi = 2.0 * state.zr * state.zi + ci;
+    let zr = state.tr - state.ti + cr;
+    let tr = zr * zr;
+    let ti = zi * zi;
+    {zr: zr, zi: zi, tr: tr, ti: ti, escaped: state.escaped | (tr + ti > 4.0)});
+  !fin.escaped;
+
+let row_bytes = fn(n, y) =>
+  let ci = 2.0 * float(y) / float(n) - 1.0;
+  let fin = fold_range(0, n, {byte: 0, bits: 0, bytes: []}, fn(state, x) =>
+    let cr = 2.0 * float(x) / float(n) - 1.5;
+    let bit = choose(iterate_point(cr, ci), 1, 0);
+    let byte = state.byte * 2 + bit;
+    let bits = state.bits + 1;
+    choose(bits == 8,
+      {byte: 0, bits: 0, bytes: push(state.bytes, byte)},
+      {byte: byte, bits: bits, bytes: state.bytes}));
+  choose(fin.bits == 0, fin.bytes,
+    push(fin.bytes, fin.byte * pow(2, 8 - fin.bits)));
+
+let main = fn(args) =>
+  let n = arg_int(args, 0, 16000);
+  let header = bytes_of_text("P4\n" + to_string(n) + " " + to_string(n) + "\n");
+  let bits = fold_range(0, n, [], fn(acc, y) => concat(acc, row_bytes(n, y)));
+  let _ = write_stdout_bytes(concat(header, bits));
+  null;
+
+main

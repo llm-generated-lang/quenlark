@@ -1,0 +1,9 @@
+# Quenlark's own example build manifest, read by ./subprojects/build/qnlk-build.
+project quenlark-examples
+compiler subprojects/compiler/qnlk-compile
+out build/examples
+target hello examples/hello.qnlk
+target fizzbuzz examples/fizzbuzz.qnlk
+target word_count examples/word_count.qnlk
+target receipt examples/receipt.qnlk
+target bundle examples/hello.qnlk NEEDS hello,fizzbuzz,word_count,receipt

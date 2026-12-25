@@ -1,0 +1,36 @@
+# regex-redux: The Computer Language Benchmarks Game.
+# Reads FASTA from stdin, strips descriptions/newlines with one regex, counts
+# nine DNA 8-mer alternation patterns, then applies five magic substitutions.
+# Uses the language's regex_count and regex_replace_all builtins.
+
+let variants = [
+  "agggtaaa|tttaccct",
+  "[cgt]gggtaaa|tttaccc[acg]",
+  "a[act]ggtaaa|tttacc[agt]t",
+  "ag[act]gtaaa|tttac[agt]ct",
+  "agg[act]taaa|ttta[agt]cct",
+  "aggg[acg]aaa|ttt[cgt]ccct",
+  "agggt[cgt]aa|tt[acg]accct",
+  "agggta[cgt]a|t[acg]taccct",
+  "agggtaa[cgt]|[acg]ttaccct"
+];
+
+let substitutions = [
+  ["tHa[Nt]", "<4>"],
+  ["aND|caN|Ha[DS]|WaS", "<3>"],
+  ["a[NSt]|BY", "<2>"],
+  ["<[^>]*>", "|"],
+  ["\\|[^|][^|]*\\|", "-"]
+];
+
+let main = fn(args) =>
+  let original = unwrap_or(read_text(), "");
+  let stripped = unwrap_or(regex_replace_all(original, ">.*\n|\n", ""), "");
+  let counts = map(variants, fn(pattern) =>
+    pattern + " " + to_string(unwrap_or(regex_count(stripped, pattern), 0)) + "\n");
+  let substituted = fold(substitutions, stripped, fn(text, pair) =>
+    unwrap_or(regex_replace_all(text, get(pair, 0, ""), get(pair, 1, "")), text));
+  let _ = write(join(counts, "") + "\n" + to_string(len(original)) + "\n" + to_string(len(stripped)) + "\n" + to_string(len(substituted)) + "\n");
+  null;
+
+main

@@ -1,0 +1,44 @@
+# reverse-complement: The Computer Language Benchmarks Game.
+# Reads FASTA from stdin, writes each description then the reverse complement
+# of its sequence, 60 characters per line. Complements cover IUPAC codes and
+# output is uppercase, matching the official format.
+
+let complement_source = "ABCDGHKMNRSTUVWY";
+let complement_target = "TVGHCDMKNYSAABWR";
+
+let complement_char = fn(c) =>
+  let up = upper(c);
+  let index = find_str(complement_source, up);
+  choose(index < 0, up, get(complement_target, index, up));
+
+let parse_records = fn(text) =>
+  let lines = split(text, "\n");
+  let fin = fold(lines, {records: [], header: null, parts: []}, fn(acc, line) =>
+    let clean = choose(ends_with(line, "\r"), substr(line, 0, len(line) - 1), line);
+    choose(starts_with(clean, ">"),
+      let saved = choose(acc.header == null, acc.records, push(acc.records, {header: acc.header, seq: join(acc.parts, "")}));
+      {records: saved, header: clean, parts: []},
+      choose(acc.header == null, acc,
+        {records: acc.records, header: acc.header, parts: push(acc.parts, clean)})));
+  choose(fin.header == null, fin.records,
+    push(fin.records, {header: fin.header, seq: join(fin.parts, "")}));
+
+let reverse_complement = fn(seq) =>
+  let letters = reverse(chars(upper(seq)));
+  join(map(letters, complement_char), "");
+
+let wrap_sequence = fn(seq) =>
+  let comp = reverse_complement(seq);
+  let parts = map(chunks(chars(comp), 60), fn(chunk) => join(chunk, ""));
+  choose(len(parts) == 0, "", join(parts, "\n") + "\n");
+
+let format_record = fn(record) =>
+  record.header + "\n" + wrap_sequence(record.seq);
+
+let main = fn(args) =>
+  let text = unwrap_or(read_text(), "");
+  let records = parse_records(text);
+  let _ = write(join(map(records, format_record), ""));
+  null;
+
+main

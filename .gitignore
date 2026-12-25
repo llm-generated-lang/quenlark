@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Quenlark build outputs
+/build/
+*.qzp
+*.out
+*.tmp
+
+# Local editor/scratch files
+*.swp
+*~
+.DS_Store

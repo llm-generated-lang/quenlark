@@ -1,0 +1,59 @@
+# fasta: The Computer Language Benchmarks Game.
+# Official single-threaded algorithm: repeat the alu sequence for 2N bases,
+# then weighted random IUB codes for 3N bases and Homo sapiens bases for 5N
+# bases, using the official LCG (IM=139968, IA=3877, IC=29573, seed=42) and
+# cumulative probability tables. Lines are 60 characters wide.
+# Default N is the official 25000000; N=1000 must match the official output.
+
+let arg_int = fn(args, index, fallback) => unwrap_or(parse_int(get(args, index, "")), fallback);
+
+let alu = "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGGGAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGACCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAATACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCAGCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGGAGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCCAGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA";
+let iub_table = "acgtBDHKMNRSVWY";
+let iub_probs = [0.27, 0.12, 0.12, 0.27, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02];
+let homosapiens_table = "acgt";
+let homosapiens_probs = [0.3029549426680, 0.1979883004921, 0.1975473066391, 0.3015094502008];
+let line_width = 60;
+let im = 139968;
+let ia = 3877;
+let ic = 29573;
+
+let cumulative = fn(probs) =>
+  let fin = fold(probs, {sum: 0.0, out: []}, fn(acc, p) =>
+    let sum = acc.sum + p;
+    {sum: sum, out: push(acc.out, sum)});
+  fin.out;
+
+let iub_cumulative = cumulative(iub_probs);
+let homosapiens_cumulative = cumulative(homosapiens_probs);
+
+let wrap_chunks = fn(text) =>
+  let parts = map(chunks(chars(text), line_width), fn(chunk) => join(chunk, ""));
+  join(parts, "\n") + "\n";
+
+let repeat_sequence = fn(sequence, count) =>
+  let alphabet = chars(sequence);
+  join(map(range(count), fn(i) => get(alphabet, i % len(alphabet), "")), "");
+
+let random_bases = fn(seed, count, table, limits) =>
+  let total_lines = int(ceil(float(count) / float(line_width)));
+  let fin = fold_range(0, total_lines, {seed: seed, out: ""}, fn(state, line_no) =>
+    let line_len = min(line_width, count - line_no * line_width);
+    let generated = fold_range(0, line_len, {seed: state.seed, letters: []}, fn(acc, pos) =>
+      let next_seed = (acc.seed * ia + ic) % im;
+      let r = float(next_seed) / float(im);
+      let found = find_index(limits, fn(limit) => r < limit);
+      let index = choose(found == null, len(limits) - 1, found);
+      {seed: next_seed, letters: push(acc.letters, get(table, index, "N"))});
+    {seed: generated.seed, out: state.out + join(generated.letters, "") + "\n"});
+  {seed: fin.seed, text: fin.out};
+
+let main = fn(args) =>
+  let n = arg_int(args, 0, 25000000);
+  let _ = write(">ONE Homo sapiens alu\n" + wrap_chunks(repeat_sequence(alu, 2 * n)));
+  let second = random_bases(42, 3 * n, iub_table, iub_cumulative);
+  let _ = write(">TWO IUB ambiguity codes\n" + second.text);
+  let third = random_bases(second.seed, 5 * n, homosapiens_table, homosapiens_cumulative);
+  let _ = write(">THREE Homo sapiens frequency\n" + third.text);
+  null;
+
+main

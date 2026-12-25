@@ -1,0 +1,4 @@
+# The smallest Quenlark program.
+# A program is a let chain ending in the function value `main`.
+let main = fn(args) => print("Hello, Quenlark!");
+main

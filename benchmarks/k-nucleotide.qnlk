@@ -1,0 +1,52 @@
+# k-nucleotide: The Computer Language Benchmarks Game.
+# Reads FASTA from stdin, extracts sequence THREE, counts all 1- and 2-mers
+# (frequency percent sorted by descending count then ascending key), and counts
+# GGT GGTA GGTATT GGTATTTTAATT GGTATTTTAATTTATAGT. Uses records as hashtables.
+
+let read_input = fn() => unwrap_or(read_text(), "");
+
+let extract_three = fn(text) =>
+  let lines = split(text, "\n");
+  let fin = fold(lines, {in_three: false, taken: false, parts: []}, fn(acc, line) =>
+    let clean = choose(ends_with(line, "\r"), substr(line, 0, len(line) - 1), line);
+    choose(starts_with(clean, ">"),
+      choose(acc.in_three,
+        {in_three: false, taken: true, parts: acc.parts},
+        choose(starts_with(clean, ">THREE") & !acc.taken,
+          {in_three: true, taken: false, parts: acc.parts},
+          {in_three: false, taken: acc.taken, parts: acc.parts})),
+      choose(acc.in_three,
+        {in_three: true, taken: acc.taken, parts: push(acc.parts, upper(trim(clean)))},
+        acc)));
+  join(fin.parts, "");
+
+let count_kmers = fn(seq, k) =>
+  let windows = max(0, len(seq) - k + 1);
+  fold_range(0, windows, {}, fn(acc, i) =>
+    let key = substr(seq, i, k);
+    put(acc, key, get(acc, key, 0) + 1));
+
+let frequency_block = fn(seq, k) =>
+  let counts = count_kmers(seq, k);
+  let keys_list = keys(counts);
+  let items = map(keys_list, fn(key) => {key: key, count: get(counts, key, 0)});
+  let sorted = sort(items, fn(a, b) =>
+    choose(a.count != b.count, a.count > b.count, a.key < b.key));
+  let total = fold(items, 0, fn(acc, item) => acc + item.count);
+  let lines_out = map(sorted, fn(item) =>
+    item.key + " " + format_fixed(100.0 * float(item.count) / float(max(1, total)), 3) + "\n");
+  join(lines_out, "");
+
+let count_key = fn(seq, key) =>
+  let k = len(key);
+  let windows = max(0, len(seq) - k + 1);
+  fold_range(0, windows, 0, fn(acc, i) => acc + choose(substr(seq, i, k) == key, 1, 0));
+
+let main = fn(args) =>
+  let seq = extract_three(read_input());
+  let _ = write(frequency_block(seq, 1) + "\n" + frequency_block(seq, 2) + "\n");
+  let queries = ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"];
+  let _ = write(join(map(queries, fn(key) => to_string(count_key(seq, key)) + "\t" + key + "\n"), ""));
+  null;
+
+main

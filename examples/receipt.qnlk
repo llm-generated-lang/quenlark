@@ -1,0 +1,51 @@
+# A receipt over structured records: line totals, tax, discount, and change.
+let items = [
+  {name: "Oat milk", qty: 2, price: 3.25, taxable: true},
+  {name: "Bread", qty: 1, price: 4.50, taxable: true},
+  {name: "Book", qty: 1, price: 12.00, taxable: false},
+  {name: "Café crème", qty: 1, price: 3.80, taxable: true}
+];
+
+let discount = 5.00;
+let paid = 40.00;
+
+let line_total = fn(item) => item.qty * item.price;
+
+let subtotal = fold(map(items, line_total), 0.0, fn(acc, x) => acc + x);
+
+let taxable_total = fold(
+  map(filter(items, fn(item) => item.taxable), line_total),
+  0.0,
+  fn(acc, x) => acc + x
+);
+
+let tax_rate = 0.08;
+let tax = taxable_total * tax_rate;
+
+# choose is an ordinary function: both numeric alternatives are computed.
+let total = choose(subtotal >= 20.0, subtotal + tax - discount, subtotal + tax);
+let change = paid - total;
+
+let money = fn(x) => format_fixed(x, 2);
+
+let row = fn(item) =>
+  pad_right(item.name, 14, " ")
+  + pad_left(to_string(item.qty), 3, " ")
+  + pad_left(money(item.price), 9, " ")
+  + pad_left(money(line_total(item)), 10, " ");
+
+let receipt_lines = [
+  "QUENLARK CORNER SHOP",
+  "--------------------",
+  join(map(items, row), "\n"),
+  "--------------------",
+  pad_right("Subtotal", 26, " ") + pad_left(money(subtotal), 10, " "),
+  pad_right("Tax (8% on taxable)", 26, " ") + pad_left(money(tax), 10, " "),
+  pad_right("Discount", 26, " ") + pad_left("-" + money(discount), 10, " "),
+  pad_right("TOTAL", 26, " ") + pad_left(money(total), 10, " "),
+  pad_right("Paid", 26, " ") + pad_left(money(paid), 10, " "),
+  pad_right("Change", 26, " ") + pad_left(money(change), 10, " ")
+];
+
+let main = fn(args) => print(join(receipt_lines, "\n"));
+main

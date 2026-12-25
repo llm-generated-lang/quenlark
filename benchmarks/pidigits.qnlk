@@ -1,0 +1,45 @@
+# pidigits: The Computer Language Benchmarks Game.
+# Spigot algorithm producing pi to N decimal digits, printed 10 digits per line
+# with a tab, colon, and cumulative digit count; a partial last line is padded
+# with spaces to 10 characters. Default N is the official 10000.
+
+let arg_int = fn(args, index, fallback) => unwrap_or(parse_int(get(args, index, "")), fallback);
+
+let pi_digits = fn(n) =>
+  let initial = {q: 1, r: 0, t: 1, k: 1, m: 3, x: 3, digits: []};
+  let fin = drive(initial, fn(s) =>
+    choose(len(s.digits) >= n, err(s),
+      choose(4 * s.q + s.r - s.t < s.m * s.t,
+        ok({q: 10 * s.q,
+            r: 10 * (s.r - s.m * s.t),
+            t: s.t,
+            k: s.k,
+            m: (10 * (3 * s.q + s.r)) // s.t - 10 * s.m,
+            x: s.x,
+            digits: push(s.digits, s.m)}),
+        ok({q: s.q * s.k,
+            r: (2 * s.q + s.r) * s.x,
+            t: s.t * s.x,
+            k: s.k + 1,
+            m: (s.q * (7 * s.k + 2) + s.r * s.x) // (s.t * s.x),
+            x: s.x + 2,
+            digits: s.digits}))));
+  join(map(take(fin.digits, n), fn(digit) => to_string(digit)), "");
+
+let format_digits = fn(digits) =>
+  let count = len(digits);
+  let groups = chunks(chars(digits), 10);
+  let lines_out = map(enumerate(groups), fn(pair) =>
+    let index = get(pair, 0, 0);
+    let chunk = join(get(pair, 1, []), "");
+    let padded = pad_right(chunk, 10, " ");
+    let total = min(count, (index + 1) * 10);
+    padded + "\t:" + to_string(total) + "\n");
+  join(lines_out, "");
+
+let main = fn(args) =>
+  let n = arg_int(args, 0, 10000);
+  let _ = write(format_digits(pi_digits(max(1, n))));
+  null;
+
+main

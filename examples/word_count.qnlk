@@ -1,0 +1,30 @@
+# Word frequencies, sorted by count descending and then by word.
+# With a file argument, read that file; otherwise read standard input.
+# Effects are selected through Result with bind/or_else, not through choose:
+# choose evaluates both values, so only pure expressions belong in its arms.
+let load_source = fn(args) =>
+  let which = choose(len(args) == 0, err("stdin"), ok(get(args, 0)));
+  or_else(bind(which, read_text_file), fn(reason) => read_text());
+
+let bump = fn(counts, word) => put(counts, word, get(counts, word, 0) + 1);
+
+let keep_char = fn(c) => is_alnum(c) | c == "'" | c == "-";
+let clean = fn(word) => join(filter(chars(word), keep_char), "");
+
+let totals = fn(text) =>
+  fold(filter(map(split_whitespace(lower(text)), clean), fn(w) => w != ""), {}, bump);
+
+let entry = fn(counts, word) => {word: word, count: get(counts, word, 0)};
+
+let order = fn(a, b) =>
+  choose(a.count != b.count, a.count > b.count, a.word < b.word);
+
+let format_row = fn(e) => pad_right(e.word, 8, " ") + to_string(e.count);
+
+let report = fn(text) =>
+  let counts = totals(text);
+  let rows = sort(map(keys(counts), fn(word) => entry(counts, word)), order);
+  join(map(rows, format_row), "\n");
+
+let main = fn(args) => bind(load_source(args), fn(text) => ok(print(report(text))));
+main

@@ -1,0 +1,58 @@
+# fannkuch-redux: The Computer Language Benchmarks Game.
+# Official Tompkins-Paige/perm1 permutation walk of {0,...,n-1}, counting
+# prefix reversals until the first element is 0. Checksum adds the flip count
+# of even-indexed permutations and subtracts it for odd-indexed ones.
+# Default N is the official 12; N=7 must print "228" and "Pfannkuchen(7) = 16".
+
+let arg_int = fn(args, index, fallback) => unwrap_or(parse_int(get(args, index, "")), fallback);
+
+let flip_step = fn(state) =>
+  choose(get(state.perm, 0, 0) == 0, err(state),
+    let k = get(state.perm, 0, 0);
+    let flipped = concat(reverse(take(state.perm, k + 1)), drop(state.perm, k + 1));
+    ok({perm: flipped, flips: state.flips + 1}));
+
+let count_flips = fn(perm) =>
+  let fin = drive({perm: perm, flips: 0}, flip_step);
+  fin.flips;
+
+let normalize = fn(n, count, r) =>
+  drive({count: count, r: r}, fn(state) =>
+    choose(state.r == 1, err(state),
+      ok({count: with(state.count, state.r - 1, state.r), r: state.r - 1})));
+
+let advance_perm = fn(n, perm1, count, r) =>
+  drive({perm1: perm1, count: count, r: r}, fn(state) =>
+    choose(state.r >= n, err(state),
+      let p0 = get(state.perm1, 0, 0);
+      let rotated = concat(concat(slice(state.perm1, 1, state.r + 1), [p0]), drop(state.perm1, state.r + 1));
+      let remaining = get(state.count, state.r, 0) - 1;
+      let count2 = with(state.count, state.r, remaining);
+      choose(remaining > 0,
+        err({perm1: rotated, count: count2, r: state.r}),
+        ok({perm1: rotated, count: count2, r: state.r + 1}))));
+
+let fannkuch = fn(n) =>
+  let initial = {perm1: range(n), count: map(range(n), fn(i) => 0), r: n,
+                 checksum: 0, max_flips: 0, perm_count: 0, done: false};
+  let fin = drive(initial, fn(state) =>
+    choose(state.done, err(state),
+      let norm = normalize(n, state.count, state.r);
+      let flips = count_flips(state.perm1);
+      let checksum = state.checksum + choose(state.perm_count % 2 == 0, flips, -flips);
+      let max_flips = max(state.max_flips, flips);
+      let next = advance_perm(n, state.perm1, norm.count, norm.r);
+      let updated = {perm1: next.perm1, count: next.count, r: next.r,
+                     checksum: checksum, max_flips: max_flips,
+                     perm_count: state.perm_count + 1, done: next.r >= n};
+      choose(updated.done, err(updated), ok(updated))));
+  {checksum: fin.checksum, max_flips: fin.max_flips, permutations: fin.perm_count};
+
+let main = fn(args) =>
+  let n = arg_int(args, 0, 12);
+  let result = fannkuch(n);
+  let _ = print(result.checksum);
+  let _ = print("Pfannkuchen(" + to_string(n) + ") = " + to_string(result.max_flips));
+  null;
+
+main

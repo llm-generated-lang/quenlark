@@ -1,0 +1,41 @@
+# binary-trees: The Computer Language Benchmarks Game.
+# Allocate/check perfect binary trees. A tree of depth d has 2^(d+1)-1 nodes.
+# Records are immutable values, so allocation is record construction and there
+# is no explicit free; each check walks the tree with drive instead of recursion.
+# Default N is the official 21; pass a smaller N (8 or 10) for testing.
+
+let arg_int = fn(args, index, fallback) => unwrap_or(parse_int(get(args, index, "")), fallback);
+
+let pow2 = fn(k) => fold_range(0, k, 1, fn(acc, i) => acc * 2);
+
+let make_tree = fn(depth) =>
+  fold_range(0, depth, {left: null, right: null}, fn(node, level) =>
+    {left: node, right: node});
+
+let tree_check = fn(tree) =>
+  let fin = drive({stack: [tree], count: 0}, fn(state) =>
+    choose(len(state.stack) == 0, err(state),
+      let node = get(state.stack, 0, null);
+      let rest = drop(state.stack, 1);
+      let children = choose(node.left == null & node.right == null, [], [node.left, node.right]);
+      ok({stack: concat(children, rest), count: state.count + 1})));
+  fin.count;
+
+let main = fn(args) =>
+  let n = arg_int(args, 0, 21);
+  let min_depth = 4;
+  let max_depth = max(min_depth + 2, n);
+  let stretch_depth = max_depth + 1;
+  let _ = print("stretch tree of depth " + to_string(stretch_depth) + "\t check: " + to_string(tree_check(make_tree(stretch_depth))));
+  let long_lived = make_tree(max_depth);
+  let depths = filter(range(max_depth + 1), fn(depth) => depth >= min_depth & (depth - min_depth) % 2 == 0);
+  let _ = fold(depths, null, fn(ignored, depth) =>
+    let iterations = pow2(max_depth - depth + min_depth);
+    let total = fold_range(0, iterations, 0, fn(acc, i) =>
+      acc + tree_check(make_tree(depth)) + tree_check(make_tree(depth)));
+    let _ = print(to_string(iterations) + "\t trees of depth " + to_string(depth) + "\t check: " + to_string(total));
+    null);
+  let _ = print("long lived tree of depth " + to_string(max_depth) + "\t check: " + to_string(tree_check(long_lived)));
+  null;
+
+main
